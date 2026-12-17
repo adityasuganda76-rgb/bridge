@@ -3,7 +3,16 @@ export async function onRequestPost(context) {
 
   try {
     const body = await request.json();
-    const { title, urls, slug } = body;
+    const { title, urls, slug, pin } = body;
+
+    // Validasi PIN terhadap Environment Variable ADMIN_PIN di Cloudflare
+    const requiredPin = env.ADMIN_PIN || "123456";
+    if (!pin || pin !== requiredPin) {
+      return new Response(
+        JSON.stringify({ error: "PIN salah atau belum diisi!" }),
+        { status: 401, headers: { "Content-Type": "application/json" } }
+      );
+    }
 
     if (!Array.isArray(urls) || urls.length === 0) {
       return new Response(
