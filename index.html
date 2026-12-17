@@ -70,6 +70,11 @@
     textarea::placeholder {
       color: #6b7280;
     }
+    .pin-note {
+      font-size: 11px;
+      color: #6b7280;
+      margin-top: 6px;
+    }
     .btn-generate {
       margin-top: 22px;
       width: 100%;
@@ -138,6 +143,10 @@
       placeholder="https://domain-tujuan.com/watch/film1&#10;https://domain-tujuan.com/watch/film2&#10;https://domain-tujuan.com/watch/film3"
     ></textarea>
 
+    <label for="pinInput">PIN Admin</label>
+    <input type="password" id="pinInput" placeholder="Masukkan PIN rahasia">
+    <div class="pin-note">PIN otomatis tersimpan di browser ini setelah berhasil generate.</div>
+
     <button id="generateBtn" class="btn-generate">🚀 Generate 1 Link Jembatan Multi-Video</button>
 
     <div id="result"></div>
@@ -146,10 +155,22 @@
   <script>
     const btn = document.getElementById("generateBtn");
     const resultBox = document.getElementById("result");
+    const pinInput = document.getElementById("pinInput");
+
+    // Isi otomatis PIN jika sebelumnya sudah pernah berhasil
+    pinInput.value = localStorage.getItem("bridge_pin") || "";
 
     btn.addEventListener("click", async () => {
       const rawText = document.getElementById("linksInput").value;
       const selectedDomain = document.getElementById("domainSelect").value;
+      const pin = pinInput.value.trim();
+
+      if (!pin) {
+        resultBox.style.display = "block";
+        resultBox.innerHTML = '<span class="err">Masukkan PIN Admin terlebih dahulu.</span>';
+        pinInput.focus();
+        return;
+      }
 
       const urls = rawText
         .split(/\r?\n/)
@@ -172,17 +193,24 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             title: `Koleksi ${urls.length} Video`,
-            urls: urls
+            urls: urls,
+            pin: pin
           })
         });
 
         const data = await res.json();
 
         if (!res.ok) {
+          if (res.status === 401) {
+            localStorage.removeItem("bridge_pin");
+          }
           resultBox.style.display = "block";
           resultBox.innerHTML = `<span class="err">${data.error || "Gagal membuat link."}</span>`;
           return;
         }
+
+        // Simpan PIN ke browser hanya jika valid
+        localStorage.setItem("bridge_pin", pin);
 
         const baseOrigin = selectedDomain === "current" ? window.location.origin : selectedDomain;
         const finalUrl = `${baseOrigin}/v/${data.slug}`;
