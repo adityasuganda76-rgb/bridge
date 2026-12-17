@@ -31,8 +31,8 @@ export async function onRequestGet(context) {
 
   const buttonsHtml = urlList
     .map(
-      (target, idx) => `
-      <a href="${escapeHtml(target)}" class="btn" rel="noopener noreferrer">
+      (_, idx) => `
+      <a href="/go/${encodeURIComponent(slug)}/${idx}" class="btn" rel="nofollow noopener noreferrer">
         ▶ Tonton Video ${idx + 1}
       </a>`
     )
