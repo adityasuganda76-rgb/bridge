@@ -3,111 +3,214 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Generator Link Bridge</title>
+  <title>Bulk Jembatan Link Generator</title>
   <style>
+    * { box-sizing: border-box; }
     body {
-      font-family: system-ui, sans-serif;
-      background: #0f172a;
-      color: #f8fafc;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0d0f12;
+      color: #f3f4f6;
       display: flex;
       justify-content: center;
-      padding: 40px 16px;
+      align-items: flex-start;
+      min-height: 100vh;
       margin: 0;
+      padding: 40px 16px;
     }
-    .box {
-      background: #1e293b;
-      padding: 24px;
-      border-radius: 14px;
+    .card {
+      background: #17191e;
+      border: 1px solid #262a33;
+      border-radius: 12px;
+      padding: 32px 28px;
       width: 100%;
-      max-width: 440px;
+      max-width: 580px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
     }
-    h2 { margin-top: 0; font-size: 19px; }
-    label { display: block; font-size: 13px; color: #cbd5e1; margin: 12px 0 6px; }
-    input {
+    h1 {
+      text-align: center;
+      font-size: 22px;
+      margin: 0 0 8px;
+      color: #0ea5ff;
+      font-weight: 700;
+    }
+    .subtitle {
+      text-align: center;
+      font-size: 13px;
+      color: #9ca3af;
+      margin: 0 0 24px;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #e5e7eb;
+      margin: 16px 0 8px;
+    }
+    select, textarea, input {
       width: 100%;
-      padding: 10px 12px;
+      background: #23262d;
+      border: 1px solid #323741;
       border-radius: 8px;
-      border: 1px solid #334155;
-      background: #0f172a;
-      color: #fff;
-      box-sizing: border-box;
+      color: #f3f4f6;
+      padding: 12px 14px;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s;
     }
-    button {
-      margin-top: 18px;
+    select:focus, textarea:focus, input:focus {
+      border-color: #0ea5ff;
+    }
+    textarea {
+      min-height: 150px;
+      resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      line-height: 1.5;
+    }
+    textarea::placeholder {
+      color: #6b7280;
+    }
+    .btn-generate {
+      margin-top: 22px;
       width: 100%;
-      padding: 12px;
+      padding: 14px;
       border: none;
       border-radius: 8px;
-      background: #2563eb;
-      color: #fff;
-      font-weight: 600;
+      background: #0ea5ff;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
       cursor: pointer;
+      transition: background 0.2s;
     }
-    button:hover { background: #1d4ed8; }
+    .btn-generate:hover { background: #0284c7; }
+    .btn-generate:disabled { background: #374151; cursor: not-allowed; }
     #result {
-      margin-top: 16px;
-      padding: 12px;
+      margin-top: 18px;
+      padding: 14px;
       border-radius: 8px;
-      background: #0f172a;
-      font-size: 13px;
-      word-break: break-all;
+      background: #101318;
+      border: 1px solid #262a33;
       display: none;
     }
-    .ok { color: #4ade80; }
-    .err { color: #f87171; }
+    .result-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .result-row input {
+      background: #1c2028;
+      color: #38bdf8;
+      font-family: ui-monospace, monospace;
+    }
+    .btn-copy {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 0 16px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-copy:hover { background: #1d4ed8; }
+    .ok { color: #4ade80; font-size: 13px; font-weight: 600; }
+    .err { color: #f87171; font-size: 13px; }
   </style>
 </head>
 <body>
-  <div class="box">
-    <h2>Generator Link Video</h2>
-    <label>Judul Video (tampil di preview FB)</label>
-    <input id="title" placeholder="Contoh: Video Seru Hari Ini">
+  <div class="card">
+    <h1>🔗 Bulk Jembatan Link Generator</h1>
+    <p class="subtitle">Copas banyak link dari web streaming kamu ke sini (Enter). Otomatis jadi 1 link jembatan!</p>
 
-    <label>URL Video Langsung (.mp4 / CDN)</label>
-    <input id="videoUrl" placeholder="https://cdn.contoh.com/video.mp4">
+    <label for="domainSelect">Pilih Domain Jembatan</label>
+    <select id="domainSelect">
+      <option value="current">Domain Saat Ini (Otomatis bawaan Cloudflare)</option>
+      <!-- Tambahkan domain kustom lain jika ada, contoh:
+      <option value="https://domainlain.com">domainlain.com</option>
+      -->
+    </select>
 
-    <label>Slug Pendek (opsional)</label>
-    <input id="slug" placeholder="contoh: video-hari-ini">
+    <label for="linksInput">Masukkan Semua Link Tujuan (Satu Link Per Baris)</label>
+    <textarea
+      id="linksInput"
+      placeholder="https://domain-tujuan.com/watch/film1&#10;https://domain-tujuan.com/watch/film2&#10;https://domain-tujuan.com/watch/film3"
+    ></textarea>
 
-    <label>PIN Admin</label>
-    <input id="pin" type="password" placeholder="Masukkan PIN">
+    <button id="generateBtn" class="btn-generate">🚀 Generate 1 Link Jembatan Multi-Video</button>
 
-    <button id="btn">Buat Link</button>
     <div id="result"></div>
   </div>
 
   <script>
-    const pinInput = document.getElementById("pin");
-    pinInput.value = localStorage.getItem("bridge_pin") || "";
+    const btn = document.getElementById("generateBtn");
+    const resultBox = document.getElementById("result");
 
-    document.getElementById("btn").addEventListener("click", async () => {
-      const title = document.getElementById("title").value;
-      const video_url = document.getElementById("videoUrl").value;
-      const slug = document.getElementById("slug").value;
-      const pin = pinInput.value;
-      const resBox = document.getElementById("result");
+    btn.addEventListener("click", async () => {
+      const rawText = document.getElementById("linksInput").value;
+      const selectedDomain = document.getElementById("domainSelect").value;
 
-      resBox.style.display = "block";
-      resBox.textContent = "Menyimpan...";
+      const urls = rawText
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter((line) => line.startsWith("http://") || line.startsWith("https://"));
+
+      if (urls.length === 0) {
+        resultBox.style.display = "block";
+        resultBox.innerHTML = '<span class="err">Masukkan minimal 1 link valid (diawali http:// atau https://).</span>';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "⏳ Memproses...";
+      resultBox.style.display = "none";
 
       try {
         const res = await fetch("/api/create", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ title, video_url, slug, pin })
+          body: JSON.stringify({
+            title: `Koleksi ${urls.length} Video`,
+            urls: urls
+          })
         });
+
         const data = await res.json();
 
         if (!res.ok) {
-          resBox.innerHTML = `<span class="err">${data.error}</span>`;
+          resultBox.style.display = "block";
+          resultBox.innerHTML = `<span class="err">${data.error || "Gagal membuat link."}</span>`;
           return;
         }
 
-        localStorage.setItem("bridge_pin", pin);
-        const finalUrl = `${window.location.origin}/v/${data.slug}`;
-        resBox.innerHTML = `<span class="ok">Berhasil!</span><br><a href="${finalUrl}" target="_blank" style="color:#60a5fa">${finalUrl}</a>`;
-      } catch (e) {
-        resBox.innerHTML = `<span class="err">Gagal terhubung ke server.</span>`;
+        const baseOrigin = selectedDomain === "current" ? window.location.origin : selectedDomain;
+        const finalUrl = `${baseOrigin}/v/${data.slug}`;
+
+        resultBox.style.display = "block";
+        resultBox.innerHTML = `
+          <div class="ok">✅ Berhasil menggabungkan ${urls.length} video ke 1 link!</div>
+          <div class="result-row">
+            <input type="text" id="outUrl" value="${finalUrl}" readonly>
+            <button class="btn-copy" id="copyBtn">Salin</button>
+          </div>
+        `;
+
+        document.getElementById("copyBtn").addEventListener("click", () => {
+          const out = document.getElementById("outUrl");
+          out.select();
+          navigator.clipboard.writeText(out.value);
+          document.getElementById("copyBtn").textContent = "Tersalin!";
+          setTimeout(() => {
+            document.getElementById("copyBtn").textContent = "Salin";
+          }, 1500);
+        });
+      } catch (err) {
+        resultBox.style.display = "block";
+        resultBox.innerHTML = '<span class="err">Gagal terhubung ke server Cloudflare.</span>';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🚀 Generate 1 Link Jembatan Multi-Video";
       }
     });
   </script>
