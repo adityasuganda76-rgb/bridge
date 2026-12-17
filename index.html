@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Generator Link Bridge</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      display: flex;
+      justify-content: center;
+      padding: 40px 16px;
+      margin: 0;
+    }
+    .box {
+      background: #1e293b;
+      padding: 24px;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 440px;
+    }
+    h2 { margin-top: 0; font-size: 19px; }
+    label { display: block; font-size: 13px; color: #cbd5e1; margin: 12px 0 6px; }
+    input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #fff;
+      box-sizing: border-box;
+    }
+    button {
+      margin-top: 18px;
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      background: #2563eb;
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: #1d4ed8; }
+    #result {
+      margin-top: 16px;
+      padding: 12px;
+      border-radius: 8px;
+      background: #0f172a;
+      font-size: 13px;
+      word-break: break-all;
+      display: none;
+    }
+    .ok { color: #4ade80; }
+    .err { color: #f87171; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>Generator Link Video</h2>
+    <label>Judul Video (tampil di preview FB)</label>
+    <input id="title" placeholder="Contoh: Video Seru Hari Ini">
+
+    <label>URL Video Langsung (.mp4 / CDN)</label>
+    <input id="videoUrl" placeholder="https://cdn.contoh.com/video.mp4">
+
+    <label>Slug Pendek (opsional)</label>
+    <input id="slug" placeholder="contoh: video-hari-ini">
+
+    <label>PIN Admin</label>
+    <input id="pin" type="password" placeholder="Masukkan PIN">
+
+    <button id="btn">Buat Link</button>
+    <div id="result"></div>
+  </div>
+
+  <script>
+    const pinInput = document.getElementById("pin");
+    pinInput.value = localStorage.getItem("bridge_pin") || "";
+
+    document.getElementById("btn").addEventListener("click", async () => {
+      const title = document.getElementById("title").value;
+      const video_url = document.getElementById("videoUrl").value;
+      const slug = document.getElementById("slug").value;
+      const pin = pinInput.value;
+      const resBox = document.getElementById("result");
+
+      resBox.style.display = "block";
+      resBox.textContent = "Menyimpan...";
+
+      try {
+        const res = await fetch("/api/create", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title, video_url, slug, pin })
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          resBox.innerHTML = `<span class="err">${data.error}</span>`;
+          return;
+        }
+
+        localStorage.setItem("bridge_pin", pin);
+        const finalUrl = `${window.location.origin}/v/${data.slug}`;
+        resBox.innerHTML = `<span class="ok">Berhasil!</span><br><a href="${finalUrl}" target="_blank" style="color:#60a5fa">${finalUrl}</a>`;
+      } catch (e) {
+        resBox.innerHTML = `<span class="err">Gagal terhubung ke server.</span>`;
+      }
+    });
+  </script>
+</body>
+</html>
