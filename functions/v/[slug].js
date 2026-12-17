@@ -1,5 +1,5 @@
 export async function onRequestGet(context) {
-  const { params, env, request } = context;
+  const { params, env } = context;
   const slug = params.slug;
 
   const row = await env.DB.prepare(
@@ -12,6 +12,14 @@ export async function onRequestGet(context) {
     return new Response("Link video tidak ditemukan.", { status: 404 });
   }
 
+  let urlList = [];
+  try {
+    const parsed = JSON.parse(row.video_url);
+    urlList = Array.isArray(parsed) ? parsed : [row.video_url];
+  } catch {
+    urlList = [row.video_url];
+  }
+
   const escapeHtml = (str) =>
     String(str)
       .replace(/&/g, "&amp;")
@@ -20,9 +28,15 @@ export async function onRequestGet(context) {
       .replace(/"/g, "&quot;");
 
   const safeTitle = escapeHtml(row.title);
-  const url = new URL(request.url);
-  // Arahkan tombol ke halaman watch.html dengan parameter ?v=
-  const watchUrl = `${url.origin}/watch.html?v=${encodeURIComponent(row.video_url)}`;
+
+  const buttonsHtml = urlList
+    .map(
+      (target, idx) => `
+      <a href="${escapeHtml(target)}" class="btn" rel="noopener noreferrer">
+        ▶ Tonton Video ${idx + 1}
+      </a>`
+    )
+    .join("");
 
   const html = `<!DOCTYPE html>
 <html lang="id">
@@ -31,13 +45,13 @@ export async function onRequestGet(context) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta property="og:type" content="website">
   <meta property="og:title" content="${safeTitle}">
-  <meta property="og:description" content="Klik tombol untuk membuka halaman pemutar video.">
+  <meta property="og:description" content="Pilih video di bawah untuk mulai menonton.">
   <title>${safeTitle}</title>
   <style>
     body {
       font-family: system-ui, -apple-system, sans-serif;
-      background: #0f172a;
-      color: #f8fafc;
+      background: #0d0f12;
+      color: #f3f4f6;
       display: flex;
       justify-content: center;
       align-items: center;
@@ -46,36 +60,41 @@ export async function onRequestGet(context) {
       padding: 16px;
     }
     .card {
-      background: #1e293b;
-      padding: 28px;
-      border-radius: 16px;
-      max-width: 400px;
+      background: #17191e;
+      border: 1px solid #262a33;
+      padding: 28px 24px;
+      border-radius: 14px;
+      max-width: 420px;
       width: 100%;
       text-align: center;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
     }
-    h1 { font-size: 20px; margin-bottom: 10px; line-height: 1.4; }
-    p { font-size: 14px; color: #94a3b8; margin-bottom: 24px; line-height: 1.5; }
+    h1 { font-size: 20px; margin: 0 0 8px; }
+    p { font-size: 13px; color: #9ca3af; margin: 0 0 22px; }
+    .btn-list { display: flex; flex-direction: column; gap: 10px; }
     .btn {
-      display: inline-block;
-      background: #2563eb;
+      display: block;
+      background: #0ea5ff;
       color: #fff;
       text-decoration: none;
-      padding: 13px 26px;
-      border-radius: 10px;
+      padding: 13px 18px;
+      border-radius: 9px;
       font-weight: 600;
-      font-size: 15px;
+      font-size: 14px;
+      transition: background 0.2s;
     }
-    .btn:hover { background: #1d4ed8; }
-    .note { font-size: 11px; color: #64748b; margin-top: 16px; }
+    .btn:hover { background: #0284c7; }
+    .note { font-size: 11px; color: #6b7280; margin-top: 18px; }
   </style>
 </head>
 <body>
   <div class="card">
     <h1>${safeTitle}</h1>
-    <p>Klik tombol di bawah untuk menuju ke halaman pemutar video. Halaman berikutnya mungkin menampilkan iklan sponsor.</p>
-    <a href="${escapeHtml(watchUrl)}" class="btn" rel="noopener noreferrer">Buka Video</a>
-    <div class="note">Pastikan koneksi internet stabil sebelum memutar.</div>
+    <p>Klik salah satu tombol di bawah untuk menuju halaman pemutar video.</p>
+    <div class="btn-list">
+      ${buttonsHtml}
+    </div>
+    <div class="note">Halaman tujuan mungkin menampilkan iklan dari sponsor.</div>
   </div>
 </body>
 </html>`;
